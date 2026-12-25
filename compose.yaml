@@ -14,9 +14,6 @@
 # to the private docker's network. The variables below are listed WITHOUT values, so compose
 # passes the fleet's own through as is (and leaves out any that are unset). This works on
 # compose's own network only, not a bare `docker run`.
-#
-# Off the fleet there is no DATABASE_URL: `docker compose --profile local up --build` adds a
-# Postgres and points DATABASE_URL at it (the `local` profile below).
 services:
   app:
     build: .
@@ -29,7 +26,6 @@ services:
       FLEET_APP_HOST:
       FLEET_APP_URL:
       # the workspace's shared services, from the fleet
-      DATABASE_URL: ${DATABASE_URL:-postgres://postgres:postgres@db:5432/scaffold}
       PGHOST:
       PGPORT:
       PGUSER:
@@ -44,27 +40,3 @@ services:
       SMTP_HOST:
       SMTP_PORT:
       SMTP_URL:
-    # The `local` profile's Postgres, when it runs; on the fleet it doesn't (required: false).
-    depends_on:
-      db:
-        condition: service_healthy
-        required: false
-
-  # Local development only: a Postgres the fleet's DATABASE_URL replaces in Fleet Control.
-  db:
-    profiles: ["local"]
-    image: postgres:16-alpine
-    environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: scaffold
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d scaffold"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-
-volumes:
-  pgdata:
