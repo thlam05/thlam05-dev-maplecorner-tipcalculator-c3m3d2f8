@@ -121,4 +121,81 @@ describe("Tip Calculator page", () => {
     expect(setItem).not.toHaveBeenCalled();
     expect(cookie).not.toHaveBeenCalled();
   });
+
+  it("shows the people message on blur, links it to the field and clears it when fixed", async () => {
+    render(<StartPage />);
+    const user = userEvent.setup();
+    const people = screen.getByLabelText("Number of people");
+    expect(people).not.toHaveAttribute("aria-describedby");
+    expect(people).toHaveAttribute("aria-invalid", "false");
+    await user.type(people, "0");
+    await user.tab();
+    expect(screen.getByText(PEOPLE_MESSAGE)).toBeInTheDocument();
+    expect(people).toHaveAttribute("aria-invalid", "true");
+    expect(people).toHaveAccessibleDescription(PEOPLE_MESSAGE);
+    await user.clear(people);
+    await user.type(people, "3");
+    expect(screen.queryByText(PEOPLE_MESSAGE)).not.toBeInTheDocument();
+    expect(people).toHaveAttribute("aria-invalid", "false");
+    expect(people).not.toHaveAttribute("aria-describedby");
+  });
+
+  it("clears the bill message once the bill is fixed", async () => {
+    render(<StartPage />);
+    const user = userEvent.setup();
+    const bill = screen.getByLabelText("Bill amount");
+    await user.type(bill, "abc");
+    await user.tab();
+    expect(screen.getByText(BILL_MESSAGE)).toBeInTheDocument();
+    expect(bill).toHaveAttribute("aria-invalid", "true");
+    await user.clear(bill);
+    await user.type(bill, "45.50");
+    expect(screen.queryByText(BILL_MESSAGE)).not.toBeInTheDocument();
+    expect(bill).toHaveAttribute("aria-invalid", "false");
+    expect(bill).not.toHaveAttribute("aria-describedby");
+  });
+
+  it("shows no result until bill, people and tip are all valid", async () => {
+    render(<StartPage />);
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText("Bill amount"), "100");
+    expect(screen.queryByText("Per person")).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText("Number of people"), "4");
+    expect(screen.queryByText("Per person")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "15%" }));
+    expect(screen.getByText("Per person")).toBeInTheDocument();
+  });
+
+  it("does not show results with a valid tip and people but no bill", async () => {
+    render(<StartPage />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "10%" }));
+    await user.type(screen.getByLabelText("Number of people"), "2");
+    expect(screen.queryByText("Per person")).not.toBeInTheDocument();
+  });
+
+  it("switches the tip and moves aria-pressed to the chosen option only", async () => {
+    render(<StartPage />);
+    const user = await fill("100.00", "10%", "4");
+    expect(screen.getByText("10.00")).toBeInTheDocument();
+    expect(screen.getByText("27.50")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "10%" })).toHaveAttribute("aria-pressed", "true");
+    await user.click(screen.getByRole("button", { name: "20%" }));
+    expect(screen.getByText("20.00")).toBeInTheDocument();
+    expect(screen.getByText("30.00")).toBeInTheDocument();
+    expect(screen.queryByText("27.50")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "20%" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "10%" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "15%" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("hides the results while the bill is in error, even with a tip and people", async () => {
+    render(<StartPage />);
+    const user = await fill("100.00", "15%", "4");
+    const bill = screen.getByLabelText("Bill amount");
+    await user.clear(bill);
+    await user.tab();
+    expect(screen.getByText(BILL_MESSAGE)).toBeInTheDocument();
+    expect(screen.queryByText("Per person")).not.toBeInTheDocument();
+  });
 });

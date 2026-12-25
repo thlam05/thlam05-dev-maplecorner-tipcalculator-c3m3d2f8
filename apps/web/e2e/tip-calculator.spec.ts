@@ -142,3 +142,51 @@ test.describe("page hygiene", () => {
     await expect(resultTerms(page)).toHaveCount(0);
   });
 });
+
+test.describe("messages and results", () => {
+  test("bill message appears on blur and clears when the bill is fixed", async ({ page }) => {
+    await bill(page).fill("abc");
+    await bill(page).blur();
+    await expect(page.getByText(BILL_MESSAGE)).toBeVisible();
+
+    await bill(page).fill("45.50");
+    await expect(page.getByText(BILL_MESSAGE)).toHaveCount(0);
+    await expect(bill(page)).toHaveAttribute("aria-invalid", "false");
+  });
+
+  test("people message appears on blur and clears when the count is fixed", async ({ page }) => {
+    await people(page).fill("0");
+    await people(page).blur();
+    await expect(page.getByText(PEOPLE_MESSAGE)).toBeVisible();
+
+    await people(page).fill("3");
+    await expect(page.getByText(PEOPLE_MESSAGE)).toHaveCount(0);
+  });
+
+  test("switching the tip changes every result", async ({ page }) => {
+    await fillValid(page, "10%", "4");
+    await expect(page.getByText("$10.00", { exact: true })).toBeVisible();
+    await expect(page.getByText("$110.00", { exact: true })).toBeVisible();
+    await expect(page.getByText("$27.50", { exact: true })).toBeVisible();
+
+    await page.getByRole("button", { name: "20%" }).click();
+    await expect(page.getByText("$20.00", { exact: true })).toBeVisible();
+    await expect(page.getByText("$120.00", { exact: true })).toBeVisible();
+    await expect(page.getByText("$30.00", { exact: true })).toBeVisible();
+    await expect(page.getByText("$27.50", { exact: true })).toHaveCount(0);
+  });
+});
+
+test.describe("routing and API", () => {
+  test("an unknown route shows the not-found page", async ({ page }) => {
+    await page.goto("/no-such-page");
+    await expect(page.getByText("Page not found.")).toBeVisible();
+    await expect(page.getByLabel("Bill amount")).toHaveCount(0);
+  });
+
+  test("the health endpoint reports ok", async ({ request }) => {
+    const response = await request.get("/api/health");
+    expect(response.ok()).toBe(true);
+    expect(await response.json()).toEqual({ status: "ok" });
+  });
+});
