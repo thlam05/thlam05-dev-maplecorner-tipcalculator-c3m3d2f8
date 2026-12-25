@@ -7,6 +7,20 @@ const bill = (page: Page) => page.getByLabel("Bill amount");
 const people = (page: Page) => page.getByLabel("Number of people");
 const resultTerms = (page: Page) => page.getByRole("term");
 
+type ResultLabel = "Tip" | "Total" | "Per person";
+const amount = (page: Page, label: ResultLabel) =>
+  page
+    .getByLabel("Results")
+    .locator("div")
+    .filter({ has: page.getByRole("term").filter({ hasText: new RegExp(`^${label}$`) }) })
+    .getByRole("definition");
+
+async function expectResults(page: Page, tip: string, total: string, perPerson: string) {
+  await expect(amount(page, "Tip")).toHaveText(tip);
+  await expect(amount(page, "Total")).toHaveText(total);
+  await expect(amount(page, "Per person")).toHaveText(perPerson);
+}
+
 async function fillValid(page: Page, tip = "15%", count = "4") {
   await bill(page).fill("100.00");
   await page.getByRole("button", { name: tip }).click();
@@ -54,22 +68,18 @@ test.describe("calculation", () => {
     await fillValid(page);
 
     await expect(resultTerms(page)).toHaveCount(3);
-    await expect(page.getByText("$15.00")).toBeVisible();
-    await expect(page.getByText("$115.00")).toBeVisible();
-    await expect(page.getByText("$28.75")).toBeVisible();
+    await expectResults(page, "15.00", "115.00", "28.75");
   });
 
   test("results update live when an input changes", async ({ page }) => {
     await fillValid(page);
-    await expect(page.getByText("$28.75")).toBeVisible();
+    await expectResults(page, "15.00", "115.00", "28.75");
 
     await page.getByRole("button", { name: "20%" }).click();
-    await expect(page.getByText("$20.00")).toBeVisible();
-    await expect(page.getByText("$120.00")).toBeVisible();
-    await expect(page.getByText("$30.00")).toBeVisible();
+    await expectResults(page, "20.00", "120.00", "30.00");
 
     await people(page).fill("2");
-    await expect(page.getByText("$60.00")).toBeVisible();
+    await expectResults(page, "20.00", "120.00", "60.00");
   });
 
   for (const value of ["0", "21", ""]) {
@@ -96,7 +106,7 @@ test.describe("page hygiene", () => {
   test("fits a 360px viewport without horizontal scroll", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await fillValid(page);
-    await expect(page.getByText("$28.75")).toBeVisible();
+    await expectResults(page, "15.00", "115.00", "28.75");
 
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -115,14 +125,14 @@ test.describe("page hygiene", () => {
 
     await page.reload();
     await fillValid(page);
-    await expect(page.getByText("$28.75")).toBeVisible();
+    await expectResults(page, "15.00", "115.00", "28.75");
 
     expect(foreign).toEqual([]);
   });
 
   test("sets no cookies and stores nothing", async ({ page, context }) => {
     await fillValid(page);
-    await expect(page.getByText("$28.75")).toBeVisible();
+    await expectResults(page, "15.00", "115.00", "28.75");
 
     expect(await context.cookies()).toEqual([]);
     const storage = await page.evaluate(() => ({
@@ -165,15 +175,10 @@ test.describe("messages and results", () => {
 
   test("switching the tip changes every result", async ({ page }) => {
     await fillValid(page, "10%", "4");
-    await expect(page.getByText("$10.00", { exact: true })).toBeVisible();
-    await expect(page.getByText("$110.00", { exact: true })).toBeVisible();
-    await expect(page.getByText("$27.50", { exact: true })).toBeVisible();
+    await expectResults(page, "10.00", "110.00", "27.50");
 
     await page.getByRole("button", { name: "20%" }).click();
-    await expect(page.getByText("$20.00", { exact: true })).toBeVisible();
-    await expect(page.getByText("$120.00", { exact: true })).toBeVisible();
-    await expect(page.getByText("$30.00", { exact: true })).toBeVisible();
-    await expect(page.getByText("$27.50", { exact: true })).toHaveCount(0);
+    await expectResults(page, "20.00", "120.00", "30.00");
   });
 });
 
