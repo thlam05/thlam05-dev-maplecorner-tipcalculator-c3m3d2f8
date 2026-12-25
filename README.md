@@ -113,6 +113,18 @@ npm run test:e2e --workspace @scaffold/web   # Playwright e2e (apps/web/e2e); ne
 npm run format                     # Prettier
 ```
 
+## Coverage
+
+```bash
+npm test --workspaces --if-present -- --coverage --coverage.reporter=lcov
+```
+
+Each workspace with tests (`apps/api`, `apps/web`, `packages/shared`) writes
+`coverage/lcov.info` and fails the run if lines, statements, functions or branches drop
+below 90%. The thresholds live in each workspace's Vitest config, and the Code scan
+workflow runs the same command, so the gate applies there too. Sonar reads the three
+`lcov.info` files listed in `sonar-project.properties`.
+
 ## Claude Code skills
 
 `.claude/skills/` ships project skills that Claude Code loads automatically in this repo

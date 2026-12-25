@@ -7,6 +7,7 @@ export default defineConfig({
       provider: "v8",
       include: ["src/**/*.{ts,tsx}"],
       reporter: ["text", "lcov"],
+      thresholds: { lines: 90, statements: 90, functions: 90, branches: 90 },
     },
   },
 });
