@@ -1,42 +1,116 @@
-import { useQuery } from "@tanstack/react-query";
-import { ArrowRight } from "lucide-react";
+import { useId, useState } from "react";
+import { CircleAlert } from "lucide-react";
 import { CenteredLayout } from "@/components/layout/centered-layout";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { api } from "@/lib/api";
-import { Link } from "@/lib/router";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { BILL_ERROR, PEOPLE_ERROR, calculate, formatCents, parseBill, parsePeople, type TipPct } from "@/lib/tip";
 
-// The starting page, deliberately plain: it picks no layout for the product. The first
-// UI ticket replaces it with the app's real first screen inside the layout DESIGN.md §1
-// says fits this product.
-export default function StartPage() {
-  const health = useQuery({ queryKey: ["health"], queryFn: api.health });
-  const status = health.isLoading ? "checking…" : health.data?.status === "ok" ? "ok" : "unreachable";
+const TIP_OPTIONS: TipPct[] = [10, 15, 20];
+
+function FieldError({ id, message }: { id: string; message: string }) {
   return (
-    <CenteredLayout wide>
+    <p id={id} className="flex items-start gap-1.5 text-sm text-destructive">
+      <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      <span>{message}</span>
+    </p>
+  );
+}
+
+export default function StartPage() {
+  const billId = useId();
+  const peopleId = useId();
+  const [bill, setBill] = useState("");
+  const [people, setPeople] = useState("");
+  const [tip, setTip] = useState<TipPct | null>(null);
+  const [billTouched, setBillTouched] = useState(false);
+  const [peopleTouched, setPeopleTouched] = useState(false);
+
+  const parsedBill = parseBill(bill);
+  const parsedPeople = parsePeople(people);
+  const billError = billTouched && !parsedBill.ok;
+  const peopleError = peopleTouched && !parsedPeople.ok;
+  const result =
+    parsedBill.ok && parsedPeople.ok && tip !== null
+      ? calculate(parsedBill.cents, tip, parsedPeople.n)
+      : null;
+
+  return (
+    <CenteredLayout>
       <Card>
         <CardHeader>
-          <CardTitle className="text-xl">Your app is running</CardTitle>
-          <CardDescription>
-            Replace this page with your first screen. Pick a layout and copy a pattern from{" "}
-            <code className="rounded bg-muted px-1 py-0.5">DESIGN.md</code>.
-          </CardDescription>
+          <CardTitle>
+            <h1 className="text-xl">Tip Calculator</h1>
+          </CardTitle>
         </CardHeader>
-        <CardContent>
-          <Badge variant={status === "unreachable" ? "destructive" : "outline"} data-testid="api-status">
-            API: {status}
-          </Badge>
+        <CardContent className="space-y-5">
+          <div className="space-y-2">
+            <Label htmlFor={billId}>Bill amount</Label>
+            <Input
+              id={billId}
+              inputMode="decimal"
+              autoComplete="off"
+              value={bill}
+              onChange={(e) => setBill(e.target.value)}
+              onBlur={() => setBillTouched(true)}
+              aria-invalid={billError}
+              aria-describedby={billError ? `${billId}-error` : undefined}
+            />
+            {billError ? <FieldError id={`${billId}-error`} message={BILL_ERROR} /> : null}
+          </div>
+
+          <div role="group" aria-labelledby={`${billId}-tip`} className="space-y-2">
+            <span id={`${billId}-tip`} className="text-sm font-medium">
+              Tip
+            </span>
+            <div className="grid grid-cols-3 gap-2">
+              {TIP_OPTIONS.map((pct) => (
+                <Button
+                  key={pct}
+                  type="button"
+                  variant={tip === pct ? "default" : "outline"}
+                  aria-pressed={tip === pct}
+                  onClick={() => setTip(pct)}
+                >
+                  {pct}%
+                </Button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor={peopleId}>Number of people</Label>
+            <Input
+              id={peopleId}
+              inputMode="numeric"
+              autoComplete="off"
+              value={people}
+              onChange={(e) => setPeople(e.target.value)}
+              onBlur={() => setPeopleTouched(true)}
+              aria-invalid={peopleError}
+              aria-describedby={peopleError ? `${peopleId}-error` : undefined}
+            />
+            {peopleError ? <FieldError id={`${peopleId}-error`} message={PEOPLE_ERROR} /> : null}
+          </div>
+
+          {result && !billError && !peopleError ? (
+            <dl className="space-y-2 border-t border-border pt-4" aria-label="Results">
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">Tip</dt>
+                <dd className="font-medium">{formatCents(result.tipCents)}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">Total</dt>
+                <dd className="font-medium">{formatCents(result.totalCents)}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">Per person</dt>
+                <dd className="font-medium">{formatCents(result.perPersonCents)}</dd>
+              </div>
+            </dl>
+          ) : null}
         </CardContent>
-        {import.meta.env.DEV ? (
-          <CardFooter>
-            <Button asChild variant="outline">
-              <Link href="/examples">
-                Browse example pages <ArrowRight />
-              </Link>
-            </Button>
-          </CardFooter>
-        ) : null}
       </Card>
     </CenteredLayout>
   );

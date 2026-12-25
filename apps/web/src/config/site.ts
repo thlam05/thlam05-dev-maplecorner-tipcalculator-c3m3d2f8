@@ -5,8 +5,8 @@ import { Home, type LucideIcon } from "lucide-react";
 // RENAME FIRST: the first UI ticket sets `name` (and `description`) to the product's own
 // name. "Scaffold" is a placeholder and must never reach a shipped page.
 export const site = {
-  name: "Scaffold",
-  description: "React, Vite and Express starter",
+  name: "Tip Calculator",
+  description: "Work out the tip and each person's share of a bill",
   // Used by lib/format.ts for every date, number and price on screen.
   locale: "en-US",
   currency: "USD",
