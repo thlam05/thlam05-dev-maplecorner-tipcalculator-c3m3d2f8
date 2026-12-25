@@ -99,6 +99,16 @@ jobs:
           echo "$rc" > "$D/coverage.rc"
           exit "$rc"
 
+      - name: Coverage upload
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-lcov-${{ github.run_attempt }}
+          path: "**/coverage/lcov.info"
+          retention-days: 7
+          if-no-files-found: warn
+
       - name: Devfab report
         id: report
         if: always()
