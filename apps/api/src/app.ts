@@ -1,7 +1,5 @@
 import fs from "node:fs";
 import path from "node:path";
-import cookieParser from "cookie-parser";
-import cors from "cors";
 import express from "express";
 import rateLimit from "express-rate-limit";
 import helmet from "helmet";
@@ -11,14 +9,23 @@ export function createApp() {
   const app = express();
 
   app.use(helmet());
-  app.use(cors());
   // KEEP THIS. One log line per request (status code + responseTime) is where the workspace's
   // Monitoring tab reads requests per second, error rate and response time from. Removing it,
   // or turning it off in production, empties those charts. Don't log bodies, cookies or
   // Authorization headers.
-  app.use(pinoHttp());
+  app.use(
+    pinoHttp({
+      serializers: {
+        req: (req) => ({
+          id: req.id,
+          method: req.method,
+          url: String(req.originalUrl ?? req.url).split("?")[0],
+        }),
+        res: (res) => ({ statusCode: res.statusCode }),
+      },
+    }),
+  );
   app.use(express.json());
-  app.use(cookieParser());
   app.use(
     rateLimit({
       windowMs: 15 * 60 * 1000,
