@@ -1,8 +1,22 @@
-# fullstack-ts-starter
+# Tip Calculator
 
-A minimal, opinionated full-stack TypeScript starter. Same shape as the source
-repos this was distilled from, with the rough edges fixed (npm workspaces, full
-`strict`, real Drizzle migrations, no host lock-in).
+A small single-page app that works out the tip and each person's share of a bill.
+
+Enter a bill amount (0.01 to 99,999.99), pick a tip of 10%, 15% or 20% (none is chosen
+at load), and enter the number of people (1 to 20). The tip, the total and the amount per
+person update live. Invalid input shows an inline message and hides the results. For
+example, 100.00 at 15% for 4 people gives a tip of 15.00, a total of 115.00 and 28.75 per
+person. Nothing is stored: no cookies, no local storage, no requests to other origins, and
+a reload clears the form.
+
+There is no sign-in, so there are no seeded accounts and no `PASSWORD_SEED` to set.
+
+## Hosting
+
+The web app is built to static files in `apps/web/dist`, which the Express server in
+`apps/api` serves. It is deployed on a `*.beta.devfab.ai` address.
+
+Built on a TypeScript npm-workspaces starter (React + Vite web, Express API).
 
 ## Stack
 
@@ -120,7 +134,7 @@ npm run codegen     # regenerate api-zod + api-client-react from packages/api-sp
 ```bash
 npm run typecheck
 npm run test                       # Vitest: API (supertest) + web (Testing Library)
-npm run test:e2e --workspace @scaffold/web   # Playwright (installs a browser on first run)
+npm run test:e2e --workspace @scaffold/web   # Playwright e2e (apps/web/e2e); needs Chromium installed once
 npm run format                     # Prettier
 ```
 
